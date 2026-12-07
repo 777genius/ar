@@ -1,5 +1,17 @@
 # AGENTS.md
 
+## Organization standards
+
+Before planning, implementing, or reviewing changes, read and follow the [organization Engineering Quality Standard](https://github.com/agent-teams-ai/.github/blob/main/docs/engineering-quality-standard.md).
+
+For new or materially changed finite external-command launches in maintained JavaScript/TypeScript code, follow the [central node-or-bun process execution rule](https://github.com/agent-teams-ai/.github/blob/main/docs/development-tools.md#node-or-bun-process-execution):
+
+- Use `node-or-bun` directly or an existing qualified runner that delegates the actual finite-command launch to it, only when this consumer's runtime is within the package's current published support matrix.
+- Select the Node/Bun adapter explicitly at the existing composition boundary; never autodetect. A qualified runner preserves bounded stdout/stderr, timeout/cancellation and direct-child cleanup semantics, has real-process consumer tests on the target runtime, and does not reimplement the library's mechanisms.
+- This repository currently declares Node `>=20`. At this writing, `node-or-bun` 0.2.6 declares Node `^24.18.0 || ^26.0.0` and Bun `>=1.4.3`; re-check the current package engines on each task. Until the supported matrices overlap, do not add the dependency, narrow this repository's engine, alter runtime pins, or migrate existing runners just to satisfy the standard. Record this compatibility exception for any new finite-command work and keep any interim mechanism narrow and consumer-owned; do not create another shared generic runner.
+- `node-or-bun` does not replace long-lived provider sessions, interactive/streaming processes, PTY, supervisors, managed Host jobs, descendant/process-tree custody, or OS-specific lifecycle. Keep those responsibilities with their current owners; record the exact gap and owner for any exception.
+- Changes limited to output parsing/handling do not require migrating an unchanged launcher. Do not migrate unrelated code; develop reusable supported gaps upstream.
+
 ## Architecture
 
 - Keep Clean Architecture boundaries: core/domain code owns contracts and ports; transport, files, queues, CLI, MCP and provider details stay in adapters.
