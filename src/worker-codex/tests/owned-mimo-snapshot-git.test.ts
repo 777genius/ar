@@ -84,6 +84,20 @@ it("redacts a real child Git failure to finite facts without stderr, paths or a 
   await expect(snapshotter.capture({ workspacePath: workspace })).rejects.toBeInstanceOf(MimoSnapshotGitFailure);
   await expect(snapshotter.capture({ workspacePath: workspace })).rejects.toBeInstanceOf(MimoSnapshotGitFailure);
 });
+it.each([
+  ["fatal: not a git repository: TEST-SECRET-PATH", "not_repository"],
+  ["fatal: gitfile does not point to a valid repository: TEST-SECRET-PATH/.git", "not_repository"],
+  ["fatal: invalid gitfile format: TEST-SECRET-PATH/.git", "other"],
+  ["fatal: unrelated TEST-SECRET-PATH gitfile does not point to a valid repository:", "other"],
+])("classifies bounded Git stderr without exposing it (%s)", async (stderr, category) => {
+  boundary.failure = Object.assign(Error("TEST raw secret"), { code: 128, signal: null, killed: false, stderr, stdout: "TEST-SECRET-PATH" });
+  const runner = new OwnedMimoSnapshotGitRunner(workspace, () => {});
+  const error = await runner.run({ command: "/usr/bin/git", args: ["status", "--porcelain", "--untracked-files=all"], cwd: workspace }).catch(e => e);
+  expect(error).toBeInstanceOf(MimoSnapshotGitFailure);
+  expect(error.facts).toMatchObject({ exitCode: 128, budgetMs: 30000, timedOut: false, stderrCategory: category });
+  expect(error.message).not.toContain("TEST-SECRET-PATH"); expect(JSON.stringify(error)).not.toContain("TEST-SECRET-PATH");
+  expect(error).not.toHaveProperty("stderr"); expect(error).not.toHaveProperty("stdout"); expect(error).not.toHaveProperty("cause");
+});
 it("preserves actual subprocess abort and rejects success after ownership is revoked", async () => {
   await linked(); const controller = new AbortController(); controller.abort();
   const runner = new OwnedMimoSnapshotGitRunner(workspace, () => {});

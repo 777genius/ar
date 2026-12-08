@@ -53,7 +53,8 @@ function facts(error: unknown, elapsedMs: number): MimoSnapshotGitFailureFacts {
     : stderr?.includes("read-only file system") ? MimoSnapshotGitStderrCategory.ReadOnly
     : stderr?.includes("dubious ownership") ? MimoSnapshotGitStderrCategory.Ownership
     : stderr?.includes("index.lock") ? MimoSnapshotGitStderrCategory.IndexLock
-    : stderr?.includes("not a git repository") ? MimoSnapshotGitStderrCategory.NotRepository : MimoSnapshotGitStderrCategory.Other;
+    : (stderr?.includes("not a git repository") || stderr?.startsWith("fatal: gitfile does not point to a valid repository:"))
+      ? MimoSnapshotGitStderrCategory.NotRepository : MimoSnapshotGitStderrCategory.Other;
   const elapsed = Math.max(0, Math.min(86400000, Math.floor(elapsedMs)));
   return Object.freeze({ exitCode: typeof code === "number" && Number.isInteger(code) && code >= 0 && code <= 255 ? code : null,
     signal, killed, aborted: code === "ABORT_ERR", timedOut: code === null && killed && signal === MimoSnapshotGitSignal.Term && elapsed >= ownedMimoSnapshotGitBudgetMs,
